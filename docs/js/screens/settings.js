@@ -14,12 +14,16 @@ const UPDATE_TEXTS = {
   unavailable: "This browser can't store the site.",
 };
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
-const summary = ({ recipes, batches }) =>
-  `${plural(recipes.length, 'recipe', 'recipes')} and ${plural(batches.length, 'batch', 'batches')}`;
+const summary = (recipes, batches, photos) =>
+  `${plural(recipes, 'recipe', 'recipes')}, ${plural(batches, 'batch', 'batches')} and ${plural(photos, 'photo', 'photos')}`;
+const summaryOf = ({ recipes, batches, photos }) => summary(recipes.length, batches.length, photos.length);
+const savedSummary = async (store) => {
+  const [recipes, batches, photos] = await Promise.all([store.recipes(), store.batches(), store.countPhotos()]);
+  return summary(recipes.length, batches.length, photos);
+};
 
 export const settingsScreen = (store, reminders) => async () => {
-  const [status, recipes, batches, offline] = await Promise.all(
-    [store.status(), store.recipes(), store.batches(), isReadyOffline()]);
+  const [status, saved, offline] = await Promise.all([store.status(), savedSummary(store), isReadyOffline()]);
   const last = make('p', { class: 'muted' });
   const showLast = (time) => {
     last.textContent = time ? `Last backup: ${showDay(dayOf(new Date(time)))}.` : 'No backup made yet.';
@@ -46,11 +50,11 @@ export const settingsScreen = (store, reminders) => async () => {
       input.value = '';
     }
     restoring.replaceChildren(make('div', { class: 'problem', role: 'group', 'aria-label': 'Restore backup' },
-      make('p', {}, `This backup from ${showDay(dayOf(new Date(backup.exportedAt)))} holds ${summary(backup)}.`),
-      make('p', {}, `It replaces everything saved here now: ${summary({ recipes: await store.recipes(), batches: await store.batches() })}. You can't undo this.`),
+      make('p', {}, `This backup from ${showDay(dayOf(new Date(backup.exportedAt)))} holds ${summaryOf(backup)}.`),
+      make('p', {}, `It replaces everything saved here now: ${await savedSummary(store)}. You can't undo this.`),
       button('Yes, replace everything', once(async () => {
         if (!(await trySave(store, problem, () => store.restore(backup)))) return;
-        restoring.replaceChildren(make('p', {}, `Restored ${summary(backup)}.`));
+        restoring.replaceChildren(make('p', {}, `Restored ${summaryOf(backup)}.`));
         showLast(backup.exportedAt);
       }), 'button danger'),
       button('No, keep what I have', () => restoring.replaceChildren(), 'button secondary')));
@@ -64,7 +68,7 @@ export const settingsScreen = (store, reminders) => async () => {
       backButton('Active', 'active'), title('Settings'),
       remindersSection(reminders),
       make('section', {}, make('h2', {}, 'Backup'),
-        make('p', {}, `Your ${summary({ recipes, batches })} are saved on this device. A backup file keeps them safe if the phone is lost or the site's data is cleared.`),
+        make('p', {}, `Your ${saved} are saved on this device. A backup file keeps them safe if the phone is lost or the site's data is cleared.`),
         last,
         button('Export backup', once(async () => {
           exported.textContent = await exportBackup(store);

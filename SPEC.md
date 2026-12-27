@@ -2,7 +2,7 @@
 
 A hobby site for one person, used mainly from an iPhone Home Screen. It succeeds if the owner sees at a glance what is going and what day it is on, and can repeat a good batch a year later. It fails if it loses records.
 
-**Status:** step 1 (Recipes, Active and Past) and filling in recipes from a link are live, and the owner said they look good. Step 2, reminders as real iPhone notifications, is built and waits for its iPhone check. Step 3 is adjusting after real use.
+**Status:** step 1 (Recipes, Active and Past) and filling in recipes from a link are live, and the owner said they look good. Step 2, reminders as real iPhone notifications, is live, and the owner got a test and a real reminder on the iPhone. Step 3 is adjusting after real use. Its first part, before and after photos, waits for its iPhone check.
 
 ## Screens
 
@@ -17,6 +17,12 @@ A hobby site for one person, used mainly from an iPhone Home Screen. It succeeds
 ## Online helper
 
 `worker/` is a small Cloudflare Worker on the free plan, set up by `wrangler.jsonc`. Cloudflare publishes it from `main`. It fetches the page behind a link and returns only its schema.org recipe data, or without that, what stands under its Ingredients and Instructions headings (`worker/headings.js`). It answers only this site and stores nothing. The site turns the data into form fields (`docs/js/core/import-recipe.js`). Pages with neither, and websites that refuse the helper, can't be read. Firebase was ruled out because its functions need a billing account.
+
+## Photos
+
+- A batch can have one photo from before and one from after. The forms for starting and finishing offer them, and neither is required. On the batch they can be added, changed and removed later, with **Undo**.
+- A photo is saved as a JPEG of at most 1400 pixels on its longer side. That keeps the phone and the backup from filling up, and leaves out where it was taken.
+- Photos stay on the phone and are part of the backup. A photo picked in a form is kept only once the form is saved.
 
 ## Reminders
 
@@ -38,12 +44,13 @@ A hobby site for one person, used mainly from an iPhone Home Screen. It succeeds
 
 ## Data
 
-IndexedDB `ferments-site-data`, version 2, with the stores `recipes`, `batches` and `settings`. `settings` holds `status`, with the times of the first change, the last change and the last backup, and `reminders`, with what this phone knows about its reminders. The second is not in backups. `docs/js/core/upgrade.js` brings version 1 up to date, in the database and in backups.
+IndexedDB `ferments-site-data`, version 3, with the stores `recipes`, `batches`, `photos` and `settings`. `settings` holds `status`, with the times of the first change, the last change and the last backup, and `reminders`, with what this phone knows about its reminders. The second is not in backups. `docs/js/core/upgrade.js` brings version 1 up to date, in the database and in backups.
 
 - Recipe: `id, name, kind ('ferment' | 'cure'), ingredients, method, ongoing, minDays, maxDays, tasks [{ id, name, everyDays, time ('HH:MM' or null) }], notes, createdAt, updatedAt`
 - Batch: `id, recipeId, name, recipe (the copy), startedOn, next ({ task id: next due day }), log [{ id, on, text }], finishedOn, outcome ('kept' | 'discarded'), rating (1-5), nextTime`. `finishedOn` and `outcome` are `null` while active. `rating` may be `null`.
+- Photo: `id ('BATCH ID/before' or '…/after'), batchId, moment, type, data (ArrayBuffer, Base64 in a backup)`
 
-A backup is one JSON file with all recipes and batches. Restoring checks the whole file first, asks, then replaces everything in one step. Active shows a reminder when changes have gone without a backup for 14 days.
+A backup is one JSON file with all recipes, batches and photos. Restoring checks the whole file first, asks, then replaces everything in one step. Active shows a reminder when changes have gone without a backup for 14 days.
 
 What is typed in a form is kept in `localStorage` (`ferments-site-draft-…`) until it is saved or canceled, because iPhones may close the site in the background.
 
@@ -53,4 +60,4 @@ Plain HTML, CSS and JavaScript modules, published from `docs/` by GitHub Pages. 
 
 ## Not included yet
 
-Photos, weight tracking for cured meats, sync between devices.
+Weight tracking for cured meats, sync between devices.

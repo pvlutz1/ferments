@@ -201,7 +201,7 @@ test('a backup holds everything and puts it back', options, async () => {
   await sees("This file isn't a complete backup from this site. Nothing was changed.");
   await choose(file);
   await tap('Yes, replace everything');
-  await sees('Restored 1 recipe and 1 batch.');
+  await sees('Restored 1 recipe, 1 batch and 0 photos.');
   await tab('Active');
   await sees('Day 3');
   assert.deepEqual(errors, []);
@@ -371,4 +371,67 @@ test('reminders are turned on, follow changes, and are turned off', options, asy
   await own.getByRole('button', { name: 'Turn on reminders' }).waitFor();
   assert.ok(calls.some(([one]) => one === 'DELETE'));
   await context.close();
+});
+
+// A picture like one from a phone camera: 4032 by 3024, in one color.
+const cameraPhoto = (color) => page.evaluate(async (fill) => {
+  const canvas = new OffscreenCanvas(4032, 3024);
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = fill;
+  pen.fillRect(0, 0, 4032, 3024);
+  const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg' })).arrayBuffer());
+  return btoa(bytes.reduce((text, byte) => text + String.fromCharCode(byte), ''));
+}, color).then((text) => ({ name: 'IMG.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(text, 'base64') }));
+
+test('a batch has a photo from before and after, also in the backup', options, async () => {
+  const [green, brown] = [await cameraPhoto('#5a8f3c'), await cameraPhoto('#8a5a2c')];
+  await addRecipe();
+  await tap('Start a batch', 'link');
+  await fill('Start date', daysAgo(6));
+  await page.getByLabel('Before photo').setInputFiles({ name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no') });
+  await sees("That photo couldn't be read. Try another one.");
+  await page.getByLabel('Before photo').setInputFiles(green);
+  await page.locator('.photo img').waitFor();
+  await shot('photo-start');
+  await tap('Start batch');
+  await sees('Day 6');
+  await page.locator('.photo img').waitFor();
+  const size = await page.locator('.photo img').evaluate(async (image) => { await image.decode(); return [image.naturalWidth, image.naturalHeight]; });
+  assert.deepEqual(size, [1400, 1050]);
+  await tap('Finish batch', 'link');
+  await page.getByLabel('After photo').setInputFiles(brown);
+  await page.locator('.photo img').waitFor();
+  await tap('Move to Past');
+  await sees('Before and after');
+  assert.equal(await page.locator('.photo').count(), 2);
+  await shot('photos');
+  await tap('Show the after photo larger');
+  await page.locator('dialog[open] img').waitFor();
+  await tap('Close');
+  await tap('Remove the before photo');
+  await page.getByText('Photo removed.').waitFor();
+  assert.equal(await page.locator('.photo').count(), 1);
+  await tap('Undo');
+  await page.locator('.photo').nth(1).waitFor();
+
+  await page.goto(`${address}#settings`);
+  await page.getByText(/^Your 1 recipe, 1 batch and 2 photos/).waitFor();
+  const [download] = await Promise.all([page.waitForEvent('download'), tap('Export backup')]);
+  const file = await readFile(await download.path());
+  await tab('Past');
+  await page.locator('.rows a').tap();
+  await tap('Delete batch');
+  await tap('Yes, delete it');
+  await heading('Past');
+  await page.goto(`${address}#settings`);
+  await page.getByText(/^Your 1 recipe, 0 batches and 0 photos/).waitFor();
+  await page.locator('#restore-file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: file });
+  await tap('Yes, replace everything');
+  await sees('Restored 1 recipe, 1 batch and 2 photos.');
+  await tab('Past');
+  await page.locator('.rows a').tap();
+  await page.locator('.photo').nth(1).waitFor();
+  await page.reload();
+  await page.locator('.photo').nth(1).waitFor();
+  assert.deepEqual(errors, []);
 });

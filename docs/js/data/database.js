@@ -4,12 +4,12 @@ import { dayOf } from '../core/dates.js';
 import { upgradeBatch, upgradeRecipe } from '../core/upgrade.js';
 
 const DATABASE_NAME = 'ferments-site-data';
-const STORES = ['recipes', 'batches', 'settings'];
+const STORES = ['recipes', 'batches', 'settings', 'photos'];
 
 // One step per version: UPGRADES[0] makes version 1, and so on. Never change a
 // step that has been published. Add a new one.
 const UPGRADES = [
-  (database) => STORES.forEach((store) => database.createObjectStore(store, { keyPath: 'id' })),
+  (database) => ['recipes', 'batches', 'settings'].forEach((store) => database.createObjectStore(store, { keyPath: 'id' })),
   (database, transaction) => {
     const change = (name, upgrade) => {
       const store = transaction.objectStore(name);
@@ -19,6 +19,7 @@ const UPGRADES = [
     change('recipes', upgradeRecipe);
     change('batches', (batch) => upgradeBatch(batch, dayOf(new Date())));
   },
+  (database) => database.createObjectStore('photos', { keyPath: 'id' }),
 ];
 
 export function createDatabase(indexedDB = globalThis.indexedDB) {

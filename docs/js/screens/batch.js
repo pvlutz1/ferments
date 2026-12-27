@@ -8,6 +8,7 @@ import { icon } from '../icons.js';
 import { goInstead } from '../router.js';
 import { areaField, dayField, errorPlace } from './fields.js';
 import { backButton, deletePart, kindTag, missingScreen, once, textSection, title, trySave } from './parts.js';
+import { photosSection } from './photos.js';
 import { tasksSection } from './recipe.js';
 
 export const ratingText = (rating) => (rating === null ? 'Not rated' : `${rating} out of 5`);
@@ -89,6 +90,7 @@ function notesSection(store, drafts, first, today) {
 export const batchScreen = (store, drafts, today) => async ({ id }) => {
   const batch = await store.batch(id);
   if (!batch) return missingScreen('batch', 'active');
+  const photos = await store.photos(id);
   const isPast = batch.finishedOn !== null;
   const tab = isPast ? 'past' : 'active';
   const problem = make('div');
@@ -127,6 +129,7 @@ export const batchScreen = (store, drafts, today) => async ({ id }) => {
       make('p', { class: 'facts' }, kindTag(recipe.kind), recipe.name === batch.name ? null : ` ${recipe.name}`),
       top,
       isPast ? null : upcomingSection(store, batch, today),
+      photosSection(store, batch, photos),
       notesSection(store, drafts, batch, today),
       textSection('Ingredients', recipe.ingredients),
       textSection('Method', recipe.method),
@@ -138,7 +141,7 @@ export const batchScreen = (store, drafts, today) => async ({ id }) => {
       problem,
       deletePart(store, {
         noun: 'batch',
-        question: 'Delete this batch and its notes?',
+        question: 'Delete this batch with its notes and photos?',
         remove: () => store.deleteBatch(id),
         after: () => goInstead(tab),
       })),

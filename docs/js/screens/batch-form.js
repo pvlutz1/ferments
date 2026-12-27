@@ -1,11 +1,13 @@
 // Starting a batch, from a recipe or from a past batch, and changing one.
 import { isDay, showDay } from '../core/dates.js';
+import { makePhoto } from '../core/photos.js';
 import { copyOfRecipe, readRange } from '../core/recipes.js';
 import { nextDays, readTasks } from '../core/tasks.js';
 import { button, make } from '../dom.js';
 import { goBack, goInstead } from '../router.js';
 import { areaField, dayField, errorPlace, textField, timeFields } from './fields.js';
 import { missingScreen, once, title, trySave } from './parts.js';
+import { photoField } from './photos.js';
 import { taskFields } from './task-fields.js';
 
 function form({ store, drafts, draftName, heading, saveText, before = null, isNew = false, batch, today, after, cancelTo, tab }) {
@@ -18,6 +20,7 @@ function form({ store, drafts, draftName, heading, saveText, before = null, isNe
   const tasks = taskFields(start.tasks);
   const ingredients = areaField('Ingredients', start.ingredients, { hint: 'Changes here are for this batch only.', rows: '6' });
   const method = areaField('Method', start.method, { rows: '6' });
+  const photo = isNew ? photoField('before') : null;
   const error = errorPlace();
   const problem = make('div');
   const readForm = () => ({
@@ -44,8 +47,9 @@ function form({ store, drafts, draftName, heading, saveText, before = null, isNe
       startedOn: typed.startedOn,
       recipe: { ...batch.recipe, ingredients: amounts, method: steps, ongoing, ...range, tasks: read.tasks },
     };
+    const data = photo?.read() ?? null;
     changed.next = nextDays(changed, today, isNew ? null : batch);
-    if (!(await trySave(store, problem, () => store.saveBatch(changed)))) return;
+    if (!(await trySave(store, problem, () => store.saveBatch(changed, data && makePhoto(batch.id, 'before', data))))) return;
     drafts.clear(draftName);
     after(changed);
   });
@@ -60,7 +64,7 @@ function form({ store, drafts, draftName, heading, saveText, before = null, isNe
     },
       button('Cancel', () => { drafts.clear(draftName); goBack(cancelTo); }, 'back'),
       title(heading), before,
-      name.element, startedOn.element, time.element, tasks.element, ingredients.element, method.element,
+      name.element, startedOn.element, photo?.element, time.element, tasks.element, ingredients.element, method.element,
       error.element, problem,
       make('button', { type: 'submit', class: 'button' }, saveText)),
   };

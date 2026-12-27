@@ -2,11 +2,12 @@
 // saved is replaced, so a damaged one can never cost data.
 import { dayOf, isDay } from './dates.js';
 import { OUTCOMES } from './batches.js';
+import { fromText, toText } from './photos.js';
 import { KINDS, MAX_DAYS } from './recipes.js';
 import { isTime } from './tasks.js';
 import { upgradeBatch, upgradeRecipe } from './upgrade.js';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 const FORMAT = 'ferments-site-backup';
 const REMIND_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -17,8 +18,8 @@ export class BackupError extends Error {
   }
 }
 
-export const makeBackup = ({ recipes, batches }, now) =>
-  ({ format: FORMAT, schemaVersion: SCHEMA_VERSION, exportedAt: now, recipes, batches });
+export const makeBackup = ({ recipes, batches, photos }, now) =>
+  ({ format: FORMAT, schemaVersion: SCHEMA_VERSION, exportedAt: now, recipes, batches, photos: photos.map(toText) });
 
 export const backupFileName = (day) => `ferments-backup-${day}.json`;
 
@@ -57,7 +58,7 @@ const isBatch = (batch) => isObject(batch) && isText(batch.id) && isText(batch.n
   isObject(batch.next) && batch.recipe.tasks.every(({ id }) => isDay(batch.next[id])) &&
   isDay(batch.startedOn) && isListOf(isNote)(batch.log) && isEnd(batch);
 
-// Returns { exportedAt, recipes, batches } or throws a BackupError.
+// Returns { exportedAt, recipes, batches, photos } or throws a BackupError.
 export function readBackup(text) {
   let file;
   try {
@@ -80,7 +81,12 @@ export function readBackup(text) {
   const isGood = isString(exportedAt) && !Number.isNaN(Date.parse(exportedAt)) &&
     isListOf(isRecipe)(recipes) && isListOf(isBatch)(batches) && hasOwnIds(recipes) && hasOwnIds(batches);
   if (!isGood) throw new BackupError('damaged');
-  return { exportedAt, recipes, batches };
+  // Photos came with version 3.
+  const texts = file.schemaVersion < 3 ? [] : file.photos;
+  const batchIds = new Set(batches.map(({ id }) => id));
+  const photos = Array.isArray(texts) ? texts.map((photo) => fromText(photo, batchIds)) : [null];
+  if (photos.includes(null) || !hasOwnIds(photos)) throw new BackupError('damaged');
+  return { exportedAt, recipes, batches, photos };
 }
 
 // Reminds when something was changed that no recent backup holds.

@@ -1,5 +1,6 @@
 // Reading and saving recipes and batches. Screens use only this.
 import { makeBackup } from '../core/backup.js';
+import { MOMENTS, photoId } from '../core/photos.js';
 
 const STATUS_ID = 'status';
 const REMINDERS_ID = 'reminders';
@@ -44,8 +45,24 @@ export function createStore(run, { now = () => new Date().toISOString(), onChang
 
     batches: () => list('batches'),
     batch: (id) => one('batches', id),
-    saveBatch: (batch) => change((store) => store('batches').put(batch)),
-    deleteBatch: (id) => change((store) => store('batches').delete(id)),
+    // A photo given with the batch is saved in the same step.
+    saveBatch: (batch, photo = null) => change((store) => {
+      store('batches').put(batch);
+      if (photo) store('photos').put(photo);
+    }),
+    deleteBatch: (id) => change((store) => {
+      store('batches').delete(id);
+      Object.keys(MOMENTS).forEach((moment) => store('photos').delete(photoId(id, moment)));
+    }),
+
+    photos: async (batchId) => (await Promise.all(Object.keys(MOMENTS).map((moment) => one('photos', photoId(batchId, moment)))))
+      .filter(Boolean),
+    countPhotos: () => run('readonly', (store) => {
+      const request = store('photos').count();
+      return () => request.result;
+    }),
+    savePhoto: (photo) => change((store) => store('photos').put(photo)),
+    deletePhoto: (batchId, moment) => change((store) => store('photos').delete(photoId(batchId, moment))),
 
     reminders: async () => ({ ...START_REMINDERS, ...await one('settings', REMINDERS_ID) }),
     saveReminders: (record) => run('readwrite', (store) => { store('settings').put(record); }),
@@ -53,19 +70,21 @@ export function createStore(run, { now = () => new Date().toISOString(), onChang
     status: async () => ({ ...START_STATUS, ...await one('settings', STATUS_ID) }),
 
     backup: () => run('readonly', (store) => {
-      const requests = { recipes: store('recipes').getAll(), batches: store('batches').getAll() };
-      return () => makeBackup({ recipes: requests.recipes.result, batches: requests.batches.result }, now());
+      const requests = ['recipes', 'batches', 'photos'].map((name) => [name, store(name).getAll()]);
+      return () => makeBackup(Object.fromEntries(requests.map(([name, { result }]) => [name, result])), now());
     }),
     noteBackup: (time) => run('readwrite', (store) => {
       changeStatus(store, () => ({ backedUpAt: time }));
     }),
     // Puts the data of a checked backup in place of what is saved, in one step.
-    async restore({ recipes, batches, exportedAt }) {
+    async restore({ recipes, batches, photos, exportedAt }) {
       await run('readwrite', (store) => {
         store('recipes').clear();
         store('batches').clear();
+        store('photos').clear();
         recipes.forEach((recipe) => store('recipes').put(recipe));
         batches.forEach((batch) => store('batches').put(batch));
+        photos.forEach((photo) => store('photos').put(photo));
         store('settings').put({ id: STATUS_ID, firstChangeAt: exportedAt, changedAt: exportedAt, backedUpAt: exportedAt });
       });
       onChange();
