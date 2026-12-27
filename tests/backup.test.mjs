@@ -32,6 +32,8 @@ test('refuses damaged and newer files', () => {
   refuses((file) => { file.recipes[0].kind = 'constructor'; });
   refuses((file) => { file.recipes[0].minDays = 20; });
   refuses((file) => { file.recipes[0].tasks[0].everyDays = 0; });
+  refuses((file) => { file.recipes[0].tasks[0].time = '25:00'; });
+  refuses((file) => { delete file.batches[0].next.t1; });
   refuses((file) => { file.batches[0].startedOn = '2026-02-30'; });
   refuses((file) => { file.batches[0].log[0].text = 5; });
   refuses((file) => { file.batches[0].outcome = 'kept'; });
@@ -46,4 +48,20 @@ test('reminds after two weeks with changes that no backup holds', () => {
   assert.equal(needsBackup({ firstChangeAt, changedAt: firstChangeAt, backedUpAt: '2026-03-02T12:00:00.000Z' }, NOW), false);
   assert.equal(needsBackup({ firstChangeAt, changedAt: NOW, backedUpAt: '2026-03-15T12:00:00.000Z' }, NOW), false);
   assert.equal(needsBackup({ firstChangeAt, changedAt: NOW, backedUpAt: '2026-03-02T12:00:00.000Z' }, NOW), true);
+});
+
+test('brings a backup of version 1 up to date', () => {
+  const file = full();
+  file.schemaVersion = 1;
+  file.recipes.forEach((one) => one.tasks.forEach((task) => { delete task.time; }));
+  file.batches.forEach((one) => {
+    delete one.next;
+    one.recipe.tasks.forEach((task) => { delete task.time; });
+  });
+  const { recipes, batches } = readBackup(JSON.stringify(file));
+  assert.equal(recipes[0].tasks[0].time, '18:00');
+  assert.equal(batches[0].recipe.tasks[0].time, '18:00');
+  assert.match(batches[0].next.t1, /^\d{4}-\d\d-\d\d$/);
+  file.batches[0].recipe = null;
+  assert.throws(() => readBackup(JSON.stringify(file)), { code: 'damaged' });
 });

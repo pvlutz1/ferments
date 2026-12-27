@@ -16,6 +16,12 @@ export function isDay(value) {
 
 export const daysBetween = (from, to) => Math.round((toUtc(to) - toUtc(from)) / DAY_MS);
 
+export const addDays = (day, count) => new Date(toUtc(day) + count * DAY_MS).toISOString().slice(0, 10);
+
+export const showTime = (time, locale) =>
+  new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+    .format(Date.parse(`2000-01-01T${time}:00Z`));
+
 export const showDay = (day, locale) =>
   new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
     .format(toUtc(day));

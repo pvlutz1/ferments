@@ -1,7 +1,8 @@
 // One batch, active or finished.
 import { dayNumber, dayText, notesInOrder, OUTCOMES, readiness } from '../core/batches.js';
-import { countDays, isDay, showDay } from '../core/dates.js';
-import { timeText } from '../core/recipes.js';
+import { addDays, countDays, isDay, showDay } from '../core/dates.js';
+import { taskText, timeText } from '../core/recipes.js';
+import { nextDays, tickTask } from '../core/tasks.js';
 import { button, make } from '../dom.js';
 import { icon } from '../icons.js';
 import { goInstead } from '../router.js';
@@ -10,6 +11,22 @@ import { backButton, deletePart, kindTag, missingScreen, once, textSection, titl
 import { tasksSection } from './recipe.js';
 
 export const ratingText = (rating) => (rating === null ? 'Not rated' : `${rating} out of 5`);
+
+// Not when it was just done, because that would change nothing.
+const canDoAhead = ({ next }, { id, everyDays }, today) => next[id] !== addDays(today, everyDays);
+
+// The tasks of an active batch, with when each is next due.
+function upcomingSection(store, batch, today) {
+  const problem = make('div');
+  const list = make('ul', { class: 'plain' }, batch.recipe.tasks.map((task) => make('li', { class: 'task' },
+    make('div', {}, make('p', {}, taskText(task)), make('p', { class: 'log-day' }, `Next: ${showDay(batch.next[task.id])}`)),
+    canDoAhead(batch, task, today()) ? button('Done today', once(async () => {
+      const changed = tickTask(batch, task.id, today());
+      if (await trySave(store, problem, () => store.saveBatch(changed))) goInstead(`active/${batch.id}?done=${Date.now()}`);
+    }), 'small-button') : null)));
+  return batch.recipe.tasks.length === 0 ? null
+    : make('section', {}, make('h2', {}, 'Regular tasks'), list, problem);
+}
 
 const facts = (list) => make('dl', {}, list.map(([term, value]) =>
   make('div', {}, make('dt', {}, term), make('dd', {}, value))));
@@ -22,7 +39,7 @@ function notesSection(store, drafts, first, today) {
   let batch = first;
 
   async function change(log) {
-    const changed = { ...batch, log };
+    const changed = { ...await store.batch(batch.id), log };
     if (!(await trySave(store, problem, () => store.saveBatch(changed)))) return false;
     batch = changed;
     return true;
@@ -98,7 +115,7 @@ export const batchScreen = (store, drafts, today) => async ({ id }) => {
     ];
 
   const reopen = once(async () => {
-    const opened = { ...batch, finishedOn: null, outcome: null };
+    const opened = { ...batch, finishedOn: null, outcome: null, next: nextDays(batch, today()) };
     if (await trySave(store, problem, () => store.saveBatch(opened))) goInstead(`active/${id}?opened=${Date.now()}`);
   });
 
@@ -109,10 +126,11 @@ export const batchScreen = (store, drafts, today) => async ({ id }) => {
       title(batch.name),
       make('p', { class: 'facts' }, kindTag(recipe.kind), recipe.name === batch.name ? null : ` ${recipe.name}`),
       top,
+      isPast ? null : upcomingSection(store, batch, today),
       notesSection(store, drafts, batch, today),
       textSection('Ingredients', recipe.ingredients),
       textSection('Method', recipe.method),
-      tasksSection(recipe.tasks),
+      isPast ? tasksSection(recipe.tasks) : null,
       textSection('Recipe notes', recipe.notes),
       isPast ? make('a', { class: 'button secondary', href: `#active/${id}/finish` }, 'Change result') : null,
       make('a', { class: 'button secondary', href: `#active/${id}/edit` }, 'Change dates or recipe'),

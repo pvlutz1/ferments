@@ -3,6 +3,7 @@ import { createDatabase } from './data/database.js';
 import { createDrafts } from './data/drafts.js';
 import { createStore } from './data/store.js';
 import { make } from './dom.js';
+import { createReminders } from './reminders.js';
 import { startRouter } from './router.js';
 import { activeScreen } from './screens/active.js';
 import { batchEditScreen, startScreen } from './screens/batch-form.js';
@@ -16,7 +17,8 @@ import { recipeScreen } from './screens/recipe.js';
 import { recipesScreen } from './screens/recipes.js';
 import { settingsScreen } from './screens/settings.js';
 
-const store = createStore(createDatabase());
+const store = createStore(createDatabase(), { onChange: () => reminders.sync() });
+const reminders = createReminders(store);
 // Reading localStorage itself can fail, so it is only touched when used.
 const drafts = createDrafts(() => localStorage);
 const today = () => dayOf(new Date());
@@ -51,13 +53,19 @@ const show = startRouter({
     [/^recipes\/([^/]+)\/edit$/, recipeFormScreen(store, drafts)],
     [/^recipes\/([^/]+)$/, recipeScreen(store)],
     [/^past$/, pastScreen(store)],
-    [/^settings$/, settingsScreen(store)],
+    [/^settings$/, settingsScreen(store, reminders)],
   ],
 });
 
+// Makes good what couldn't be sent before, and passes on a new time zone.
+reminders.sync();
+window.addEventListener('online', () => reminders.sync());
+
 // The day counts are of the day the screen was drawn, so a new day redraws it.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && shownOn !== today() && !document.body.classList.contains('busy')) show();
+  if (document.visibilityState !== 'visible') return;
+  reminders.sync();
+  if (shownOn !== today() && !document.body.classList.contains('busy')) show();
 });
 
 // iPhones show the pressed look of a button only when the page listens for touches.

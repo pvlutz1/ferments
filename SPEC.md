@@ -2,11 +2,11 @@
 
 A hobby site for one person, used mainly from an iPhone Home Screen. It succeeds if the owner sees at a glance what is going and what day it is on, and can repeat a good batch a year later. It fails if it loses records.
 
-**Status:** step 1 (Recipes, Active and Past) is built and waits for its iPhone check. Step 2 is reminders as real iPhone notifications, which the owner chose over calendar alerts. Step 3 is adjusting after real use.
+**Status:** step 1 (Recipes, Active and Past) and filling in recipes from a link are live, and the owner said they look good. Step 2, reminders as real iPhone notifications, is built and waits for its iPhone check. Step 3 is adjusting after real use.
 
 ## Screens
 
-- **Active** opens first. One card per batch: name, kind, day, progress and when it is ready. The one due soonest is first. Batches without a set time are last.
+- **Active** opens first. **Due today** lists the tasks to tick off, with **Undo**. One card per batch: name, kind, day, progress and when it is ready. The one due soonest is first. Batches without a set time are last.
 - **Recipes** can be searched by name and ingredient, and filtered by kind.
 - **Past** lists finished batches, newest first. **Make again** starts a batch from the past batch's own recipe and shows what the owner wrote for next time.
 - **Batch** shows the dates, dated notes and the recipe as used. It can be finished, changed, moved back to Active or deleted.
@@ -16,23 +16,32 @@ A hobby site for one person, used mainly from an iPhone Home Screen. It succeeds
 
 ## Online helper
 
-`worker/` is a small Cloudflare Worker on the free plan, set up by `wrangler.jsonc`. Cloudflare publishes it from `main`. It fetches the page behind a link and returns only its schema.org recipe data, or without that, what stands under its Ingredients and Instructions headings (`worker/headings.js`). It answers only this site and stores nothing. The site turns the data into form fields (`docs/js/core/import-recipe.js`). Pages with neither, and websites that refuse the helper, can't be read. Firebase was ruled out because its functions need a billing account. Step 2 can use the same helper to send notifications, because the free plan includes scheduled runs.
+`worker/` is a small Cloudflare Worker on the free plan, set up by `wrangler.jsonc`. Cloudflare publishes it from `main`. It fetches the page behind a link and returns only its schema.org recipe data, or without that, what stands under its Ingredients and Instructions headings (`worker/headings.js`). It answers only this site and stores nothing. The site turns the data into form fields (`docs/js/core/import-recipe.js`). Pages with neither, and websites that refuse the helper, can't be read. Firebase was ruled out because its functions need a billing account.
+
+## Reminders
+
+- A task is next due a number of days after it was last ticked off, or after the start day. A batch entered with an earlier start doesn't begin with missed tasks.
+- From its due day on, a task sends a notification every day at its time until it is ticked off. Tasks due at the same minute share one. A task without a time is only listed.
+- The owner turns reminders on in Settings. It works only in the site on the Home Screen. Before that, the helper gets no recipe or batch. After that, it gets the names, due days and times of the tasks of active batches, and the time zone, on every change.
+- The helper keeps one Durable Object for each phone, found by a random id. It makes its own sender keys, sets an alarm for the next reminder, tries again every 5 minutes for an hour after a failure, and stops when the phone no longer accepts notifications. Turning reminders off deletes the tasks there.
+- If a change can't be sent, the site tries again when it is opened or back online.
+- Messages use WebKit's declarative form, which iPhones show by themselves. `sw.js` shows them in other browsers.
 
 ## Rules
 
 - **Days:** the start day is day 0. "Day 4" is four days later, so a 7-day ferment is ready on day 7. Dates are calendar days in the phone's time zone (`YYYY-MM-DD`).
 - **Usual time** is a range in days, "ongoing", or empty. One number alone counts for both ends.
 - **A batch holds its own copy of the recipe.** Nothing on a batch reads the live recipe. `recipeId` only records where it came from.
-- **Regular tasks** are a name and a number of days. Step 2 adds times and notifications.
+- **Regular tasks** are a name and a number of days. A time is optional. Each batch has its own tasks.
 - **Safety:** the site records what the owner enters. It never says that a cure or ferment is safe.
 - **It starts empty.** Don't add recipes unless the owner asks.
 
 ## Data
 
-IndexedDB `ferments-site-data`, version 1, with the stores `recipes`, `batches` and `settings`. `settings` holds one record, `status`, with the times of the first change, the last change and the last backup.
+IndexedDB `ferments-site-data`, version 2, with the stores `recipes`, `batches` and `settings`. `settings` holds `status`, with the times of the first change, the last change and the last backup, and `reminders`, with what this phone knows about its reminders. The second is not in backups. `docs/js/core/upgrade.js` brings version 1 up to date, in the database and in backups.
 
-- Recipe: `id, name, kind ('ferment' | 'cure'), ingredients, method, ongoing, minDays, maxDays, tasks [{ id, name, everyDays }], notes, createdAt, updatedAt`
-- Batch: `id, recipeId, name, recipe (the copy), startedOn, log [{ id, on, text }], finishedOn, outcome ('kept' | 'discarded'), rating (1-5), nextTime`. `finishedOn` and `outcome` are `null` while active. `rating` may be `null`.
+- Recipe: `id, name, kind ('ferment' | 'cure'), ingredients, method, ongoing, minDays, maxDays, tasks [{ id, name, everyDays, time ('HH:MM' or null) }], notes, createdAt, updatedAt`
+- Batch: `id, recipeId, name, recipe (the copy), startedOn, next ({ task id: next due day }), log [{ id, on, text }], finishedOn, outcome ('kept' | 'discarded'), rating (1-5), nextTime`. `finishedOn` and `outcome` are `null` while active. `rating` may be `null`.
 
 A backup is one JSON file with all recipes and batches. Restoring checks the whole file first, asks, then replaces everything in one step. Active shows a reminder when changes have gone without a backup for 14 days.
 
@@ -44,4 +53,4 @@ Plain HTML, CSS and JavaScript modules, published from `docs/` by GitHub Pages. 
 
 ## Not included yet
 
-Notifications, photos, weight tracking for cured meats, sync between devices.
+Photos, weight tracking for cured meats, sync between devices.

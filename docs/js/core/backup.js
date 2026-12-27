@@ -1,10 +1,12 @@
 // Making and checking backup files. A file is checked in full before anything
 // saved is replaced, so a damaged one can never cost data.
-import { isDay } from './dates.js';
+import { dayOf, isDay } from './dates.js';
 import { OUTCOMES } from './batches.js';
 import { KINDS, MAX_DAYS } from './recipes.js';
+import { isTime } from './tasks.js';
+import { upgradeBatch, upgradeRecipe } from './upgrade.js';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 const FORMAT = 'ferments-site-backup';
 const REMIND_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -27,7 +29,8 @@ const isListOf = (check) => (value) => Array.isArray(value) && value.every(check
 const isCount = (value, max) => Number.isInteger(value) && value >= 1 && value <= max;
 const hasOwnIds = (list) => new Set(list.map(({ id }) => id)).size === list.length;
 
-const isTask = (task) => isObject(task) && isText(task.id) && isText(task.name) && isCount(task.everyDays, 365);
+const isTask = (task) => isObject(task) && isText(task.id) && isText(task.name) && isCount(task.everyDays, 365) &&
+  (task.time === null || isTime(task.time));
 
 const isRange = ({ ongoing, minDays, maxDays }) =>
   (minDays === null && maxDays === null) ||
@@ -51,6 +54,7 @@ const isEnd = ({ startedOn, finishedOn, outcome, rating, nextTime }) => isString
 
 const isBatch = (batch) => isObject(batch) && isText(batch.id) && isText(batch.name) &&
   (batch.recipeId === null || isText(batch.recipeId)) && hasRecipeFields(batch.recipe) &&
+  isObject(batch.next) && batch.recipe.tasks.every(({ id }) => isDay(batch.next[id])) &&
   isDay(batch.startedOn) && isListOf(isNote)(batch.log) && isEnd(batch);
 
 // Returns { exportedAt, recipes, batches } or throws a BackupError.
@@ -63,7 +67,16 @@ export function readBackup(text) {
   }
   if (!isObject(file) || file.format !== FORMAT || !Number.isInteger(file.schemaVersion)) throw new BackupError('damaged');
   if (file.schemaVersion > SCHEMA_VERSION) throw new BackupError('newer');
-  const { exportedAt, recipes, batches } = file;
+  const { exportedAt } = file;
+  let { recipes, batches } = file;
+  if (file.schemaVersion === 1) {
+    try {
+      recipes = recipes.map(upgradeRecipe);
+      batches = batches.map((batch) => upgradeBatch(batch, dayOf(new Date())));
+    } catch {
+      throw new BackupError('damaged');
+    }
+  }
   const isGood = isString(exportedAt) && !Number.isNaN(Date.parse(exportedAt)) &&
     isListOf(isRecipe)(recipes) && isListOf(isBatch)(batches) && hasOwnIds(recipes) && hasOwnIds(batches);
   if (!isGood) throw new BackupError('damaged');

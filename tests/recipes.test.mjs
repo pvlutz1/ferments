@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { copyOfRecipe, findRecipes, readEvery, readRange, taskText, timeText } from '../docs/js/core/recipes.js';
+import { copyOfRecipe, findRecipes, readRange, taskText, timeText } from '../docs/js/core/recipes.js';
 import { recipe } from './helpers.mjs';
 
 test('reads the usual time', () => {
@@ -14,18 +14,13 @@ test('reads the usual time', () => {
   }
 });
 
-test('reads how often a task comes', () => {
-  assert.equal(readEvery('2'), 2);
-  for (const text of ['', '0', '366', 'x', '1.5']) assert.equal(readEvery(text), null);
-});
-
 test('words for times and tasks', () => {
   assert.equal(timeText(recipe()), '7 to 14 days');
   assert.equal(timeText(recipe({ minDays: 1, maxDays: 1 })), '1 day');
   assert.equal(timeText(recipe({ ongoing: true, minDays: null, maxDays: null })), 'Ongoing');
   assert.equal(timeText(recipe({ minDays: null, maxDays: null })), 'No set time');
-  assert.equal(taskText({ name: 'Turn', everyDays: 2 }), 'Turn, every 2 days');
-  assert.equal(taskText({ name: 'Stir', everyDays: 1 }), 'Stir, every day');
+  assert.equal(taskText({ name: 'Turn', everyDays: 2, time: null }), 'Turn, every 2 days');
+  assert.equal(taskText({ name: 'Stir', everyDays: 1, time: '18:00' }).replace(/\s/g, ' '), 'Stir, every day at 6:00 PM');
 });
 
 test('finds by name, ingredient and kind, in order of name', () => {

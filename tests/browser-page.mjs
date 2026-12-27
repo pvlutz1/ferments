@@ -40,6 +40,10 @@ beforeEach(async () => {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
+  // Tests never reach the real online helper.
+  await context.route('https://*.workers.dev/**', (route) => route.fulfill({
+    json: { publicKey: 'BAAA' }, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+  }));
   await page.goto(address);
 });
 

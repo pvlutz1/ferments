@@ -1,39 +1,11 @@
-import { emptyRecipe, KINDS, readEvery, readRange } from '../core/recipes.js';
+import { emptyRecipe, KINDS, readRange } from '../core/recipes.js';
+import { readTasks } from '../core/tasks.js';
 import { button, make } from '../dom.js';
-import { icon } from '../icons.js';
 import { goBack, goInstead } from '../router.js';
 import { areaField, choiceField, errorPlace, textField, timeFields } from './fields.js';
 import { hasHelper, LINK_DRAFT } from './link.js';
 import { missingScreen, once, title, trySave } from './parts.js';
-
-// The rows of regular tasks. Everything is text until it is saved.
-function taskFields(tasks) {
-  const rows = make('div');
-  function addRow({ id = crypto.randomUUID(), name = '', everyDays = 1 } = {}) {
-    const what = textField('Task', name, { placeholder: 'Stir, feed or turn' });
-    const every = textField('Every (days)', everyDays, { inputmode: 'numeric', maxlength: '3' });
-    const row = make('div', { class: 'task-row', 'data-id': id }, what.element, every.element,
-      make('button', {
-        type: 'button', class: 'icon-button', 'aria-label': 'Remove task',
-        onclick: () => {
-          const form = row.closest('form');
-          row.remove();
-          form.dispatchEvent(new Event('input'));
-        },
-      }, icon('close')));
-    rows.append(row);
-    return what.input;
-  }
-  tasks.forEach(addRow);
-  return {
-    element: make('fieldset', {}, make('legend', {}, 'Regular tasks'), rows,
-      button([icon('plus'), 'Add a task'], () => addRow().focus(), 'small-button')),
-    read: () => [...rows.children].map((row) => {
-      const [name, everyDays] = [...row.querySelectorAll('input')].map((input) => input.value);
-      return { id: row.dataset.id, name, everyDays };
-    }),
-  };
-}
+import { taskFields } from './task-fields.js';
 
 // Returns { fields } ready to save, or { error }.
 function check(typed) {
@@ -41,9 +13,8 @@ function check(typed) {
   if (!name) return { error: 'Give the recipe a name.' };
   const range = readRange(typed.ongoing, typed.minDays, typed.maxDays);
   if (range.error) return range;
-  const tasks = typed.tasks.filter((task) => task.name.trim() !== '')
-    .map((task) => ({ id: task.id, name: task.name.trim(), everyDays: readEvery(task.everyDays) }));
-  if (tasks.some(({ everyDays }) => everyDays === null)) return { error: 'Each task needs a whole number of days from 1 to 365.' };
+  const { tasks, error } = readTasks(typed.tasks);
+  if (error) return { error };
   return { fields: { ...typed, name, ...range, tasks } };
 }
 

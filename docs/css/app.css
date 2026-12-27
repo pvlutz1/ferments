@@ -262,7 +262,7 @@ dd { margin: 0; font-weight: 600; text-align: right; }
 }
 .gear { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 
-:is(.button, .small-button, .icon-button, .gear, .back, .link, .card, .rows a, .tabs a):active { opacity: 0.6; }
+:is(.button, .small-button, .icon-button, .gear, .back, .link, .card, .rows a, .tabs a, .tick):active { opacity: 0.6; }
 :is(a, button, input, textarea):focus-visible,
 .choices input:focus-visible + span,
 .visually-hidden:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
@@ -320,7 +320,28 @@ legend { margin-bottom: 0.375rem; padding: 0; }
 .finder .choices { margin: 0.75rem 0; }
 .finder legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.task-row { display: grid; grid-template-columns: 1fr 6.5rem 44px; align-items: end; gap: 0.5rem; margin-bottom: 0.75rem; }
+.task-row { display: grid; grid-template-columns: 6.5rem 1fr 44px; align-items: end; gap: 0.5rem; margin-bottom: 1rem; }
+.task-row .field:first-child { grid-column: 1 / -1; }
+
+.task { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.tick-box { flex: none; width: 1.75rem; height: 1.75rem; border: 2px solid var(--edge); border-radius: 50%; }
+.due li + li { border-top: 1px solid var(--line); }
+.row-detail.is-late { color: var(--late); font-weight: 600; }
 .task-row .field { margin: 0; }
 .task-row .field > label { font-size: 0.9375rem; font-weight: 400; }
 .task-row .icon-button { margin-bottom: 2px; }

@@ -4,43 +4,49 @@
 
 // Written by tools/build-offline.mjs. Don't change these by hand.
 // <files>
-const BUILD = '1.1.1-923c393c';
+const BUILD = '1.2.0-3a5313ca';
 const FILES = {
   'app.webmanifest': 'sha256-xzo4MXEcQnugbP4xF131uQJfVkiWWO0XExKcU2tjdbw=',
-  'css/app.css': 'sha256-hGFo6oonmHE5tp4FYspNsdDc/+pZd0irW6P4OZVLz2I=',
+  'css/app.css': 'sha256-T8s6vsddjOE97SDxTxWb0CEK5guz/HyuFLMYC8sp+Y0=',
   'icons/icon-180.png': 'sha256-5NgwzMOSdjg6yQTvczseG4R9O9hiFS3sTYuFs/OZIh4=',
   'icons/icon-192.png': 'sha256-KLz9AdMP5zNkOejfd5GUYhMGkb0LL/yPXJ7Pq5UzNrQ=',
   'icons/icon-512.png': 'sha256-70UdKm5VWEqNrvR/zFM6D3PvVK3YrbmzG3jFwudHrfc=',
   'icons/icon.svg': 'sha256-Sb1d3mq0YzFal2CnoLRtXnJ9BvS8WZEV4+ptSIrt/O0=',
   'index.html': 'sha256-HbxWTrSF8gyGZs1LrpCdLbojakcGSdbKn/CPLJo7/AI=',
-  'js/app.js': 'sha256-2IgYpd1U80Lw2U5XGgg6E7bj6zYtCBJvj+cR6cOIQDE=',
-  'js/core/backup.js': 'sha256-u6SxOG/8sNQFR08yZEQADYF9qrf31lmAcYDaZJ8JnQg=',
+  'js/app.js': 'sha256-eyt2IObGBSTDRsJR19BGI9V7pm4t/l6LiPIJQAdeLkc=',
+  'js/core/backup.js': 'sha256-nUvQJqZ/38J4NNTNL+6qJcILiwjDi9yvVdvXl4yOzj0=',
   'js/core/batches.js': 'sha256-JSclVUokGOJMxJZ98AQwQG5W53ta0rv108BNSY3rl5Q=',
-  'js/core/dates.js': 'sha256-vpBH+tzNkT+2CFyKvYWK5iWVESqbk+RaMbjH+mDHyy8=',
+  'js/core/dates.js': 'sha256-FQibLPYLPmXxycmN96hMbH+ZMhHdc4bn+cKM8kxL+h8=',
   'js/core/import-recipe.js': 'sha256-LC7ERUtW9ZM9PDZ5FImr+scuF2XI4drpupH553LDsc8=',
-  'js/core/recipes.js': 'sha256-43SsWE0CFhSt1XZ6pWzkjh5RfWC2lP38kxN30qW4CCY=',
-  'js/data/database.js': 'sha256-G8/Dr1pzOp+Cb8KLm3PQkTwX9C9Xkzl3psUarM93JUY=',
+  'js/core/recipes.js': 'sha256-TCQmN+CN5uFMbP4KFqIRNUy8OC+Dxtn65C4QmKC8vhg=',
+  'js/core/tasks.js': 'sha256-0arA0iWsKu116EIYEvA/BmHGsDByxSq2XebzD/sJPO0=',
+  'js/core/upgrade.js': 'sha256-t5SD2z0VG1cuQRf6rzPufQowgblSLcWUDE3v3uGSN/0=',
+  'js/data/database.js': 'sha256-rnWNOZezEGfnljWNC/NE2n4DbdLRXK93krR+IpMvfXk=',
   'js/data/drafts.js': 'sha256-kMQyCv16SqtUT1gaU+yDDEf2KixHMw3JHHqDvyAw++4=',
-  'js/data/store.js': 'sha256-j9nBOy/9rAGW0SL9krdjAuwfip0PJlbHqb0wom9bBRQ=',
+  'js/data/store.js': 'sha256-fqHNBVafSbJ+D6/9wI0WCc5qsJMDEJcRDMiOu5MAZoc=',
   'js/dom.js': 'sha256-rgrs2dPiHcbGGMhdX+v4tWJPVuoBAnXTKoHuZnMQUu4=',
   'js/helper-address.js': 'sha256-oG6X1jeVr/MjY2usZJNMEsyLQAmhnspTXeVmvfwNWwE=',
   'js/icons.js': 'sha256-h3N3z1kDEOvRJFhmp89x3KHJ5UVSLVYiHswRphkvPqU=',
   'js/offline.js': 'sha256-Tp2ouSZ0MZ/wNSG9QCEpCdS8vOfeGwunYqIifdKOCds=',
+  'js/reminders.js': 'sha256-EW3vul3Uq2iJETjnpi/ONZfsfZfmulCH9iO3PUmY4w8=',
   'js/router.js': 'sha256-mPhe5H8fKftUQBSZbKpGN7S5CVZK+xpe3zKRWUwvB30=',
-  'js/screens/active.js': 'sha256-XyPUZt/r0cLxRz8hPywEox3XR7ECSPHL061+hK9PAUs=',
-  'js/screens/batch-form.js': 'sha256-lUa0noJTD9BdK3iF9PbkRwrmoX7aTmwYiTJ4+0700II=',
-  'js/screens/batch.js': 'sha256-bTVWsyJ3y9fgUwQgqiExI0+QIOi67tpPcj540/yecHY=',
+  'js/screens/active.js': 'sha256-IyaWVbppUdXWRQGQEUjdTvpLuQJAt1QHYFRe34XwM74=',
+  'js/screens/batch-form.js': 'sha256-wirIw2Hp0remZyU3t5poUm1I317spk2FvERYdAo0JIk=',
+  'js/screens/batch.js': 'sha256-FbbskiGE7itkVXW+9AwD+qdVX5K+4PBalNtkckuqfTg=',
+  'js/screens/due.js': 'sha256-w+svhii9BtZ7zxPs2+OaRYUVUit3vNnk+t2gHbs0KGY=',
   'js/screens/export-backup.js': 'sha256-BxJ2DX6p7SmsfMf7rBPlTL1g7M/372JOGgHaRr6wK+U=',
   'js/screens/fields.js': 'sha256-FwRhs0xfjfhsKfi75Vwl6cjP/2AsqLFZ6crdw2mvbmM=',
   'js/screens/finish.js': 'sha256-guNEg+a+yBhS9X9L08NFiSCpX9f9xLAk2OIfZpQ/sqE=',
   'js/screens/link.js': 'sha256-u7gn11wJQbsfP6jIH35GiyuASprHU0yAem+hcDU2boA=',
   'js/screens/parts.js': 'sha256-gKq4+8Al/Jz+aGFkv/ghwmo/nhW2e8PtI/ZMvepJ0/Q=',
   'js/screens/past.js': 'sha256-3tqmA4j204UYlsUcHWc/DeoBAMVTH8bqOkWjk5OedZI=',
-  'js/screens/recipe-form.js': 'sha256-R2gsDI1ln3KiElFanPW8Wh/bAMIesnvv27U49rqE9QE=',
+  'js/screens/recipe-form.js': 'sha256-p62tH8yrhznR3ib0KYEBRyIqrIUul6nI8JePjQtrjdw=',
   'js/screens/recipe.js': 'sha256-eoexyAWmMjllFD/8CbMP1GvC9eqM3HT+3JENvNRquWw=',
   'js/screens/recipes.js': 'sha256-6wct1KF4xO4rCoBF8Jxnp5dq3p2NH7mUBWoNfb7VMZ8=',
-  'js/screens/settings.js': 'sha256-1gsvQdyLspghZkdBKo5saE6deWSU9/azih4p7oPFO7U=',
-  'js/version.js': 'sha256-n3ypdnupfqES0AjReDnQs6wIZm1lMS0eIAcPjFZcYRY=',
+  'js/screens/reminders.js': 'sha256-tMJEYNfUSdBnSJBfA4UOAUlsjxXr185POoZw5eZMw20=',
+  'js/screens/settings.js': 'sha256-3dY3FZOXA/KPKUHbL7jMgSf934uRTl9rM5GZLbcXVmY=',
+  'js/screens/task-fields.js': 'sha256-BWeFaBRRNZTZsBwPEcewfnVzCtJv1IGLSQpK0LwojbM=',
+  'js/version.js': 'sha256-sFOEsZ2z5Jcd7YkrkM85GqdT2OhiafMiuM/6R5EcM5g=',
 };
 // </files>
 
@@ -93,4 +99,18 @@ self.addEventListener('fetch', (event) => {
   if (method !== 'GET' || !url.startsWith(root)) return;
   const path = url.slice(root.length).replace(/[?#].*$/, '') || 'index.html';
   if (Object.hasOwn(FILES, path)) event.respondWith(answer(event, path));
+});
+
+// A reminder from the online helper. iPhones show it by themselves, and then
+// say so with `notification`. Other browsers leave it to this page.
+self.addEventListener('push', (event) => {
+  if (event.notification) return;
+  const { title, body, navigate } = event.data.json().notification;
+  event.waitUntil(self.registration.showNotification(title, { body, icon: 'icons/icon-192.png', data: { navigate } }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const { navigate } = event.notification.data ?? {};
+  if (navigate) event.waitUntil(self.clients.openWindow(navigate));
 });

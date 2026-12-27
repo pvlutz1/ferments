@@ -49,7 +49,7 @@ test('recipe, batch, note, finish and past', options, async () => {
   await heading('Active');
   await shot('empty');
   await addRecipe();
-  await sees('Stir, every day');
+  await sees('Stir, every day at 6:00 PM');
   await shot('recipe');
   await startBatch(daysAgo(4), '2 kg cucumbers');
   await heading('Dill pickles');
@@ -246,5 +246,129 @@ test('fills in a recipe from a link, to be changed before saving', options, asyn
   await press('Save recipe');
   await own.getByRole('heading', { level: 1, name: 'My kraut' }).waitFor();
   await own.getByText('21 days').waitFor();
+  await context.close();
+});
+
+test('data saved by version 1.1 is kept and gets reminder times', options, async () => {
+  await page.goto('about:blank');
+  await page.route(address, (route) => route.fulfill({ contentType: 'text/html', body: '<p>Old</p>' }));
+  await page.goto(address);
+  await page.evaluate(async (startedOn) => {
+    await navigator.serviceWorker.getRegistrations().then((all) => Promise.all(all.map((one) => one.unregister())));
+    await new Promise((done) => { indexedDB.deleteDatabase('ferments-site-data').onsuccess = done; });
+    const database = await new Promise((done) => {
+      const request = indexedDB.open('ferments-site-data', 1);
+      request.onupgradeneeded = () => ['recipes', 'batches', 'settings'].forEach((name) => request.result.createObjectStore(name, { keyPath: 'id' }));
+      request.onsuccess = () => done(request.result);
+    });
+    const recipe = { id: 'r', name: 'Old kraut', kind: 'ferment', ingredients: 'cabbage', method: '', ongoing: false, minDays: 7, maxDays: 14, tasks: [{ id: 't', name: 'Press', everyDays: 1 }], notes: '' };
+    const saving = database.transaction(['recipes', 'batches'], 'readwrite');
+    saving.objectStore('recipes').put(recipe);
+    saving.objectStore('batches').put({ id: 'b', recipeId: 'r', name: 'Old kraut', recipe, startedOn, log: [{ id: 'n', on: startedOn, text: 'Salty' }], finishedOn: null, outcome: null, rating: null, nextTime: '' });
+    await new Promise((done) => { saving.oncomplete = done; });
+    database.close();
+  }, daysAgo(5));
+  await page.unroute(address);
+  await page.goto(address);
+  await heading('Active');
+  await sees('Press: Old kraut');
+  await sees('Today at 6:00 PM');
+  await page.locator('.card').tap();
+  await sees('Salty');
+  await sees('Press, every day at 6:00 PM');
+  assert.deepEqual(errors, []);
+});
+
+test('tasks are ticked off, put back, and done ahead', options, async () => {
+  await addRecipe();
+  await startBatch(daysAgo(3));
+  await sees('Day 3');
+  await addRecipe({ name: 'Salami', kind: 'Cure', from: '30', to: '40', task: 'Turn' });
+  await startBatch(daysAgo(2));
+  await sees('Day 2');
+  await tab('Active');
+  await sees('Turn: Salami');
+  await shot('due');
+  await tap('Done: Turn, Salami');
+  await sees('Undo');
+  assert.equal(await page.locator('.tick').count(), 1);
+  await tap('Undo');
+  await page.locator('.tick').nth(1).waitFor();
+  await tap('Done: Turn, Salami');
+  await tap('Done: Stir, Dill pickles');
+  await sees('All done.');
+  await tab('Active');
+  await page.locator('.card').first().tap();
+  await page.getByText(/^Next: /).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Done today' }).count(), 0); // it was just done
+  await tap('Change dates or recipe', 'link');
+  await fill('Remind at', '08:30');
+  await shot('batch-form');
+  await tap('Save changes');
+  await sees('Stir, every day at 8:30 AM');
+  assert.deepEqual(errors, []);
+});
+
+test('reminders are turned on, follow changes, and are turned off', options, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  const own = await context.newPage();
+  own.setDefaultTimeout(5000);
+  await own.addInitScript(() => {
+    let subscription = null;
+    const manager = {
+      getSubscription: async () => subscription,
+      subscribe: async () => {
+        subscription = { toJSON: () => ({ endpoint: 'https://web.push.apple.com/a', keys: {} }), unsubscribe: async () => { subscription = null; } };
+        return subscription;
+      },
+    };
+    Object.defineProperty(navigator.serviceWorker, 'ready', { get: () => Promise.resolve({ pushManager: manager }) });
+  });
+  await own.route('**/js/helper-address.js', (route) => route.fulfill({ contentType: 'text/javascript', body: "export const HELPER_ADDRESS = '/helper';" }));
+  const calls = [];
+  let isDown = false;
+  await own.route('**/helper/**', (route) => {
+    const request = route.request();
+    calls.push([request.method(), request.url().replace(/.*helper/, ''), request.postDataJSON()]);
+    if (isDown) return route.abort();
+    return route.fulfill({ json: { publicKey: 'BAAA', gone: false, sent: true } });
+  });
+  const press = (name, role = 'button') => own.getByRole(role, { name, exact: true }).tap();
+  await own.goto(`${address}#recipes/new`);
+  await own.getByLabel('Name', { exact: true }).fill('Starter');
+  await press('Add a task');
+  await own.getByLabel('Task', { exact: true }).fill('Feed');
+  await own.getByLabel('Every (days)', { exact: true }).fill('2');
+  await press('Save recipe');
+  await press('Start a batch', 'link');
+  await own.getByLabel('Start date', { exact: true }).fill(daysAgo(1));
+  await press('Start batch');
+  await own.getByText('Day 1', { exact: true }).waitFor();
+  assert.deepEqual(calls, []); // nothing leaves the phone before reminders are on
+  await own.goto(`${address}#settings`);
+  await press('Turn on reminders');
+  await own.getByText(/^Reminders are on\./).waitFor();
+  if (process.env.SHOTS) await own.screenshot({ path: `${process.env.SHOTS}/reminders.png`, fullPage: true });
+  const [method, path, body] = calls.at(-1);
+  assert.deepEqual([method, path, body.items.map(({ text, time }) => [text, time])], ['PUT', '/reminders', [['Feed: Starter', '18:00']]]);
+  assert.equal(body.device, calls[0][2].device);
+  await press('Send a test notification');
+  await own.getByText(/^Sent\./).waitFor();
+
+  isDown = true;
+  await own.goto(`${address}#active`);
+  await own.locator('.card').tap();
+  await press('Done today');
+  await own.waitForTimeout(300);
+  isDown = false;
+  const before = calls.length;
+  await own.evaluate(() => window.dispatchEvent(new Event('online')));
+  await own.waitForTimeout(300);
+  assert.equal(calls.length, before + 1); // what couldn't be sent is sent later
+
+  await own.goto(`${address}#settings`);
+  await press('Turn off reminders');
+  await own.getByRole('button', { name: 'Turn on reminders' }).waitFor();
+  assert.ok(calls.some(([one]) => one === 'DELETE'));
   await context.close();
 });

@@ -1,18 +1,30 @@
-// The site's online helper. Browsers don't let one website read another, so
+// The site's online helper. It reads recipes from links and sends reminders.
+//
+// Recipes: browsers don't let one website read another, so
 // this fetches a recipe page and hands back the recipe data hidden in it for
 // search engines, or else the parts under its Ingredients and Instructions
 // headings. It returns nothing else of the page and stores nothing.
+//
+// Reminders: each phone has an object of its own (reminders.js), found by a
+// random id that only the phone knows.
 import { recipeFromHeadings } from './headings.js';
+import { isPlan, Reminders } from './reminders.js';
+
+export { Reminders };
 
 const SITE = 'https://pvlutz1.github.io';
 const MAX_BYTES = 4_000_000;
 const TIMEOUT_MS = 10_000;
+const MAX_PLAN = 100_000;
 
 const answer = (status, body) => new Response(JSON.stringify(body), {
   status,
   headers: {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': SITE,
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   },
@@ -51,22 +63,47 @@ export function recipeData(html) {
   return recipe ? [JSON.stringify(recipe)] : [];
 }
 
+async function readRecipe(address) {
+  if (!address) return answer(400, { error: 'address' });
+  try {
+    const page = await fetch(address, {
+      headers: { Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (compatible; personal recipe reader)' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!page.ok || !page.body) return answer(502, { error: 'page' });
+    return answer(200, { data: recipeData(await readText(page)) });
+  } catch {
+    return answer(502, { error: 'page' });
+  }
+}
+
+const ACTIONS = { 'POST /key': 'key', 'PUT /reminders': 'save', 'DELETE /reminders': 'remove', 'POST /test': 'test' };
+const isDevice = (value) => typeof value === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/.test(value);
+
+async function remind(action, request, env) {
+  const text = await request.text();
+  let body;
+  try {
+    body = text.length <= MAX_PLAN ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  if (!isDevice(body?.device) || (action === 'save' && !isPlan(body))) return answer(400, { error: 'request' });
+  const { device, subscription, timeZone, items } = body;
+  const reminders = env.REMINDERS.get(env.REMINDERS.idFromName(device));
+  const reply = await reminders.fetch('https://reminders/', {
+    method: 'POST', body: JSON.stringify({ subscription, timeZone, items, action }),
+  });
+  return reply.ok ? answer(200, await reply.json()) : answer(502, { error: 'reminders' });
+}
+
 export default {
-  async fetch(request) {
-    if (request.method !== 'GET' || request.headers.get('Origin') !== SITE) return answer(403, { error: 'refused' });
+  async fetch(request, env) {
+    if (request.headers.get('Origin') !== SITE) return answer(403, { error: 'refused' });
     const { pathname, searchParams } = new URL(request.url);
-    if (pathname !== '/recipe') return answer(404, { error: 'unknown' });
-    const address = readAddress(searchParams.get('url'));
-    if (!address) return answer(400, { error: 'address' });
-    try {
-      const page = await fetch(address, {
-        headers: { Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (compatible; personal recipe reader)' },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (!page.ok || !page.body) return answer(502, { error: 'page' });
-      return answer(200, { data: recipeData(await readText(page)) });
-    } catch {
-      return answer(502, { error: 'page' });
-    }
+    if (request.method === 'OPTIONS') return answer(200, {});
+    if (request.method === 'GET' && pathname === '/recipe') return readRecipe(readAddress(searchParams.get('url')));
+    const action = ACTIONS[`${request.method} ${pathname}`];
+    return action ? remind(action, request, env) : answer(404, { error: 'unknown' });
   },
 };

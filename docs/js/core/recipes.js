@@ -1,5 +1,5 @@
 // Recipes: their fields, checks, search and the words for their times.
-import { countDays } from './dates.js';
+import { countDays, showTime } from './dates.js';
 
 export const KINDS = { ferment: 'Ferment', cure: 'Cure' };
 export const MAX_DAYS = 3650;
@@ -25,19 +25,14 @@ export function readRange(ongoing, minText, maxText) {
   return { minDays, maxDays };
 }
 
-export const readEvery = (text) => {
-  const days = wholeNumber(text);
-  return days >= 1 && days <= 365 ? days : null;
-};
-
 export function timeText({ ongoing, minDays, maxDays }) {
   if (ongoing) return 'Ongoing';
   if (minDays === null) return 'No set time';
   return minDays === maxDays ? countDays(minDays) : `${minDays} to ${maxDays} days`;
 }
 
-export const taskText = ({ name, everyDays }) =>
-  `${name}, ${everyDays === 1 ? 'every day' : `every ${everyDays} days`}`;
+export const taskText = ({ name, everyDays, time }) =>
+  `${name}, ${everyDays === 1 ? 'every day' : `every ${everyDays} days`}${time ? ` at ${showTime(time)}` : ''}`;
 
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
 

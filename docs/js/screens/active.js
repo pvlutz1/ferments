@@ -2,6 +2,8 @@ import { needsBackup } from '../core/backup.js';
 import { activeBatches, dayText, progress, readiness } from '../core/batches.js';
 import { make } from '../dom.js';
 import { icon } from '../icons.js';
+import { canRemind } from '../reminders.js';
+import { dueSection } from './due.js';
 import { kindTag, title } from './parts.js';
 
 function progressBar(share) {
@@ -20,7 +22,7 @@ function card(batch, today) {
 }
 
 export const activeScreen = (store, today) => async () => {
-  const [batches, status] = await Promise.all([store.batches(), store.status()]);
+  const [batches, status, reminders] = await Promise.all([store.batches(), store.status(), store.reminders()]);
   const active = activeBatches(batches, today());
   return {
     keepScroll: true,
@@ -30,6 +32,11 @@ export const activeScreen = (store, today) => async () => {
       needsBackup(status, new Date().toISOString())
         ? make('a', { class: 'banner', href: '#settings' }, 'It has been a while since your last backup. Make one now.')
         : null,
+      reminders.on && reminders.problem === 'lost'
+        ? make('a', { class: 'banner', href: '#settings' }, 'Reminders have stopped. Tap here to turn them on again.') : null,
+      reminders.on === null && canRemind() && active.some(({ recipe }) => recipe.tasks.length > 0)
+        ? make('a', { class: 'banner', href: '#settings' }, 'Want a notification when a task is due? Turn on reminders.') : null,
+      dueSection(store, active, today),
       active.length > 0
         ? make('ul', { class: 'cards' }, active.map((batch) => card(batch, today())))
         : make('div', { class: 'panel' },

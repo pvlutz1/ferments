@@ -1,5 +1,8 @@
 // Saved data in the browser's IndexedDB. Sites under the same github.io
 // address share storage, so the name starts with ferments-site-.
+import { dayOf } from '../core/dates.js';
+import { upgradeBatch, upgradeRecipe } from '../core/upgrade.js';
+
 const DATABASE_NAME = 'ferments-site-data';
 const STORES = ['recipes', 'batches', 'settings'];
 
@@ -7,6 +10,15 @@ const STORES = ['recipes', 'batches', 'settings'];
 // step that has been published. Add a new one.
 const UPGRADES = [
   (database) => STORES.forEach((store) => database.createObjectStore(store, { keyPath: 'id' })),
+  (database, transaction) => {
+    const change = (name, upgrade) => {
+      const store = transaction.objectStore(name);
+      const reading = store.getAll();
+      reading.onsuccess = () => reading.result.forEach((record) => store.put(upgrade(record)));
+    };
+    change('recipes', upgradeRecipe);
+    change('batches', (batch) => upgradeBatch(batch, dayOf(new Date())));
+  },
 ];
 
 export function createDatabase(indexedDB = globalThis.indexedDB) {

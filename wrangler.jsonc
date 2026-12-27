@@ -4,5 +4,9 @@
   "name": "ferments-helper",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true
+  "workers_dev": true,
+  // One small store with an alarm clock for each phone that has reminders on.
+  "durable_objects": { "bindings": [{ "name": "REMINDERS", "class_name": "Reminders" }] },
+  // Never change a published step. Add a new one.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reminders"] }]
 }

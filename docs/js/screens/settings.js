@@ -5,6 +5,7 @@ import { checkForUpdate, isReadyOffline } from '../offline.js';
 import { VERSION } from '../version.js';
 import { exportBackup } from './export-backup.js';
 import { backButton, once, title, trySave } from './parts.js';
+import { remindersSection } from './reminders.js';
 
 const UPDATE_TEXTS = {
   current: 'You have the newest version.',
@@ -16,7 +17,7 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const summary = ({ recipes, batches }) =>
   `${plural(recipes.length, 'recipe', 'recipes')} and ${plural(batches.length, 'batch', 'batches')}`;
 
-export const settingsScreen = (store) => async () => {
+export const settingsScreen = (store, reminders) => async () => {
   const [status, recipes, batches, offline] = await Promise.all(
     [store.status(), store.recipes(), store.batches(), isReadyOffline()]);
   const last = make('p', { class: 'muted' });
@@ -61,8 +62,9 @@ export const settingsScreen = (store) => async () => {
     tab: 'active',
     content: make('div', {},
       backButton('Active', 'active'), title('Settings'),
+      remindersSection(reminders),
       make('section', {}, make('h2', {}, 'Backup'),
-        make('p', {}, `Your ${summary({ recipes, batches })} are saved only on this device. A backup file keeps them safe if the phone is lost or the site's data is cleared.`),
+        make('p', {}, `Your ${summary({ recipes, batches })} are saved on this device. A backup file keeps them safe if the phone is lost or the site's data is cleared.`),
         last,
         button('Export backup', once(async () => {
           exported.textContent = await exportBackup(store);
