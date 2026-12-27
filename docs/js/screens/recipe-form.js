@@ -3,6 +3,7 @@ import { button, make } from '../dom.js';
 import { icon } from '../icons.js';
 import { goBack, goInstead } from '../router.js';
 import { areaField, choiceField, errorPlace, textField, timeFields } from './fields.js';
+import { hasHelper, LINK_DRAFT } from './link.js';
 import { missingScreen, once, title, trySave } from './parts.js';
 
 // The rows of regular tasks. Everything is text until it is saved.
@@ -46,10 +47,11 @@ function check(typed) {
   return { fields: { ...typed, name, ...range, tasks } };
 }
 
-export const recipeFormScreen = (store, drafts) => async ({ id }) => {
+export const recipeFormScreen = (store, drafts) => async ({ id, options }) => {
   const saved = id ? await store.recipe(id) : null;
   if (id && !saved) return missingScreen('recipe', 'recipes');
-  const draftName = `recipe-${id ?? 'new'}`;
+  const isFromLink = !id && options.get('from') === 'link';
+  const draftName = isFromLink ? LINK_DRAFT : `recipe-${id ?? 'new'}`;
   const start = { ...emptyRecipe(), ...saved, ...drafts.read(draftName) };
 
   const name = textField('Name', start.name, { maxlength: '100' });
@@ -87,6 +89,8 @@ export const recipeFormScreen = (store, drafts) => async ({ id }) => {
     },
       button('Cancel', () => { drafts.clear(draftName); goBack('recipes'); }, 'back'),
       title(id ? 'Edit recipe' : 'New recipe'),
+      isFromLink ? make('p', { class: 'banner' }, 'Filled in from the link. Check the amounts and times against the page before you save.') : null,
+      hasHelper && !id && !isFromLink ? make('a', { class: 'button secondary', href: '#recipes/link' }, 'Fill in from a link') : null,
       name.element, kind.element, ingredients.element, method.element, time.element, tasks.element, notes.element,
       id ? make('p', { class: 'muted' }, "Batches you've already started won't change.") : null,
       error.element, problem,

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { address, errors, heading, options, page, tap } from './browser-page.mjs';
+import { address, browser, errors, heading, options, page, tap } from './browser-page.mjs';
 
 const fill = (label, text) => page.getByLabel(label, { exact: true }).fill(text);
 const sees = (text) => page.getByText(text, { exact: true }).first().waitFor();
@@ -220,4 +220,31 @@ test('opens and saves without a connection', options, async () => {
   await sees('Day 2');
   await page.reload();
   await sees('Day 2');
+});
+
+test('fills in a recipe from a link, to be changed before saving', options, async () => {
+  // A stand-in helper at the site's own address. Stored files would bypass it.
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  const own = await context.newPage();
+  own.setDefaultTimeout(5000);
+  await own.route('**/js/helper-address.js', (route) => route.fulfill({ contentType: 'text/javascript', body: "export const HELPER_ADDRESS = '/helper';" }));
+  let reply = { status: 502, json: { error: 'page' } };
+  await own.route('**/helper/recipe?*', (route) => route.fulfill(reply));
+  const press = (name, role = 'button') => own.getByRole(role, { name, exact: true }).tap();
+  await own.goto(`${address}#recipes/new`);
+  await press('Fill in from a link', 'link');
+  await own.getByLabel('Link to the recipe').fill('https://example.com/kraut');
+  await press('Read recipe');
+  await own.getByText(/didn't let the page be read/).waitFor();
+  if (process.env.SHOTS) await own.screenshot({ path: `${process.env.SHOTS}/link.png` });
+  reply = { status: 200, json: { data: [JSON.stringify({ '@type': 'Recipe', name: 'Kraut', recipeIngredient: ['1 cabbage', '20 g salt'], recipeInstructions: 'Shred and pack.', totalTime: 'P21D' })] } };
+  await press('Read recipe');
+  await own.getByText(/^Filled in from the link/).waitFor();
+  assert.equal(await own.getByLabel('Ingredients', { exact: true }).inputValue(), '1 cabbage\n20 g salt');
+  if (process.env.SHOTS) await own.screenshot({ path: `${process.env.SHOTS}/filled.png`, fullPage: true });
+  await own.getByLabel('Name', { exact: true }).fill('My kraut');
+  await press('Save recipe');
+  await own.getByRole('heading', { level: 1, name: 'My kraut' }).waitFor();
+  await own.getByText('21 days').waitFor();
+  await context.close();
 });

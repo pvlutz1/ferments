@@ -9,6 +9,7 @@ import { batchEditScreen, startScreen } from './screens/batch-form.js';
 import { batchScreen } from './screens/batch.js';
 import { finishScreen } from './screens/finish.js';
 import { title } from './screens/parts.js';
+import { linkScreen } from './screens/link.js';
 import { pastScreen } from './screens/past.js';
 import { recipeFormScreen } from './screens/recipe-form.js';
 import { recipeScreen } from './screens/recipe.js';
@@ -46,6 +47,7 @@ const show = startRouter({
     [/^start$/, startScreen(store, drafts, today)],
     [/^recipes$/, recipesScreen(store)],
     [/^recipes\/new$/, recipeFormScreen(store, drafts)],
+    [/^recipes\/link$/, linkScreen(drafts)],
     [/^recipes\/([^/]+)\/edit$/, recipeFormScreen(store, drafts)],
     [/^recipes\/([^/]+)$/, recipeScreen(store)],
     [/^past$/, pastScreen(store)],

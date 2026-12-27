@@ -1,0 +1,8 @@
+{
+  // The site's small online helper, on Cloudflare's free plan.
+  // The name must match the one in the Cloudflare dashboard.
+  "name": "ferments-helper",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true
+}

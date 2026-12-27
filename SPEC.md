@@ -12,6 +12,12 @@ A hobby site for one person, used mainly from an iPhone Home Screen. It succeeds
 - **Batch** shows the dates, dated notes and the recipe as used. It can be finished, changed, moved back to Active or deleted.
 - **Settings** (the gear on Active) has backup, restore, version and update.
 
+- **Add from a link** (from New recipe) fills in the recipe form from a web page. The owner checks and changes it before saving. It is hidden while `HELPER_ADDRESS` is empty.
+
+## Online helper
+
+`worker/` is a small Cloudflare Worker on the free plan, set up by `wrangler.jsonc`. Cloudflare publishes it from `main`. It fetches the page behind a link and returns only its schema.org recipe data. It answers only this site and stores nothing. The site turns the data into form fields (`docs/js/core/import-recipe.js`). Pages without that data, and websites that refuse the helper, can't be read. Firebase was ruled out because its functions need a billing account. Step 2 can use the same helper to send notifications, because the free plan includes scheduled runs.
+
 ## Rules
 
 - **Days:** the start day is day 0. "Day 4" is four days later, so a 7-day ferment is ready on day 7. Dates are calendar days in the phone's time zone (`YYYY-MM-DD`).
