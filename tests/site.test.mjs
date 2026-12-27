@@ -25,3 +25,9 @@ test('text colors have enough contrast', async () => {
   ];
   for (const [a, b] of pairs) assert.ok(contrast(a, b) >= 4.5, `${a} on ${b}: ${contrast(a, b).toFixed(2)}`);
 });
+
+test('the page may reach the online helper, and nothing else', async () => {
+  const { HELPER_ADDRESS } = await import('../docs/js/helper-address.js');
+  const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8');
+  assert.equal(/connect-src ([^;]*);/.exec(html)[1], `'self' ${HELPER_ADDRESS}`);
+});

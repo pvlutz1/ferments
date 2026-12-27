@@ -4,7 +4,7 @@
 
 // Written by tools/build-offline.mjs. Don't change these by hand.
 // <files>
-const BUILD = '1.1.0-9a719dc1';
+const BUILD = '1.1.1-923c393c';
 const FILES = {
   'app.webmanifest': 'sha256-xzo4MXEcQnugbP4xF131uQJfVkiWWO0XExKcU2tjdbw=',
   'css/app.css': 'sha256-hGFo6oonmHE5tp4FYspNsdDc/+pZd0irW6P4OZVLz2I=',
@@ -12,7 +12,7 @@ const FILES = {
   'icons/icon-192.png': 'sha256-KLz9AdMP5zNkOejfd5GUYhMGkb0LL/yPXJ7Pq5UzNrQ=',
   'icons/icon-512.png': 'sha256-70UdKm5VWEqNrvR/zFM6D3PvVK3YrbmzG3jFwudHrfc=',
   'icons/icon.svg': 'sha256-Sb1d3mq0YzFal2CnoLRtXnJ9BvS8WZEV4+ptSIrt/O0=',
-  'index.html': 'sha256-DZW/Lb9P7lJCJhyti2QKu9aVn7bFzKHUqtVwlZDqbT0=',
+  'index.html': 'sha256-HbxWTrSF8gyGZs1LrpCdLbojakcGSdbKn/CPLJo7/AI=',
   'js/app.js': 'sha256-2IgYpd1U80Lw2U5XGgg6E7bj6zYtCBJvj+cR6cOIQDE=',
   'js/core/backup.js': 'sha256-u6SxOG/8sNQFR08yZEQADYF9qrf31lmAcYDaZJ8JnQg=',
   'js/core/batches.js': 'sha256-JSclVUokGOJMxJZ98AQwQG5W53ta0rv108BNSY3rl5Q=',
@@ -23,7 +23,7 @@ const FILES = {
   'js/data/drafts.js': 'sha256-kMQyCv16SqtUT1gaU+yDDEf2KixHMw3JHHqDvyAw++4=',
   'js/data/store.js': 'sha256-j9nBOy/9rAGW0SL9krdjAuwfip0PJlbHqb0wom9bBRQ=',
   'js/dom.js': 'sha256-rgrs2dPiHcbGGMhdX+v4tWJPVuoBAnXTKoHuZnMQUu4=',
-  'js/helper-address.js': 'sha256-/ntQefBM7AahrRdlg8h+68p0ZO5nnK6v25Mp2F4qA0Y=',
+  'js/helper-address.js': 'sha256-oG6X1jeVr/MjY2usZJNMEsyLQAmhnspTXeVmvfwNWwE=',
   'js/icons.js': 'sha256-h3N3z1kDEOvRJFhmp89x3KHJ5UVSLVYiHswRphkvPqU=',
   'js/offline.js': 'sha256-Tp2ouSZ0MZ/wNSG9QCEpCdS8vOfeGwunYqIifdKOCds=',
   'js/router.js': 'sha256-mPhe5H8fKftUQBSZbKpGN7S5CVZK+xpe3zKRWUwvB30=',
@@ -40,7 +40,7 @@ const FILES = {
   'js/screens/recipe.js': 'sha256-eoexyAWmMjllFD/8CbMP1GvC9eqM3HT+3JENvNRquWw=',
   'js/screens/recipes.js': 'sha256-6wct1KF4xO4rCoBF8Jxnp5dq3p2NH7mUBWoNfb7VMZ8=',
   'js/screens/settings.js': 'sha256-1gsvQdyLspghZkdBKo5saE6deWSU9/azih4p7oPFO7U=',
-  'js/version.js': 'sha256-UoI/9jNb2GV5o+BCt1OqwjxTCAeZyIKh7U9Mf+iQvxs=',
+  'js/version.js': 'sha256-n3ypdnupfqES0AjReDnQs6wIZm1lMS0eIAcPjFZcYRY=',
 };
 // </files>
 
