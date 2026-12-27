@@ -1,6 +1,9 @@
 // The site's online helper. Browsers don't let one website read another, so
 // this fetches a recipe page and hands back the recipe data hidden in it for
-// search engines. It returns nothing else of the page and stores nothing.
+// search engines, or else the parts under its Ingredients and Instructions
+// headings. It returns nothing else of the page and stores nothing.
+import { recipeFromHeadings } from './headings.js';
+
 const SITE = 'https://pvlutz1.github.io';
 const MAX_BYTES = 4_000_000;
 const TIMEOUT_MS = 10_000;
@@ -38,9 +41,14 @@ async function readText(response) {
   return text;
 }
 
+const HAS_RECIPE = /"@type"\s*:\s*(?:\[[^\]]*)?"(?:https?:\\?\/\\?\/schema\.org\\?\/)?Recipe"/;
+
 export function recipeData(html) {
   const scripts = html.matchAll(/<script\b[^>]*\btype\s*=\s*["']?application\/ld\+json\b[^>]*>([^]*?)<\/script>/gi);
-  return [...scripts].map(([, data]) => data).filter((data) => data.includes('Recipe'));
+  const data = [...scripts].map(([, text]) => text).filter((text) => HAS_RECIPE.test(text));
+  if (data.length > 0) return data;
+  const recipe = recipeFromHeadings(html);
+  return recipe ? [JSON.stringify(recipe)] : [];
 }
 
 export default {

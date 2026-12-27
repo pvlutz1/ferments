@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import worker, { readAddress } from '../worker/index.js';
+import worker, { readAddress, recipeData } from '../worker/index.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -32,4 +32,21 @@ test('says when the page could not be read', async () => {
   assert.equal((await ask('https://example.com/a')).status, 502);
   globalThis.fetch = async () => { throw new TypeError('down'); };
   assert.equal((await ask('https://example.com/a')).status, 502);
+});
+
+test('finds a recipe by its headings when the page has no recipe data', () => {
+  const data = recipeData(`<meta property="og:title" content="Kvass - Some Site"><h1> Kvass </h1>
+    <script type="application/ld+json">{"@type":"WebPage","name":"Recipe"}</script>
+    <div><div class="box"><h3>INGREDIENTS:</h3><ul><li><b>2</b> <a href="/x">beets</a></li><li>1 l water</li></ul></div>
+    <div><div><h3>Instructions</h3></div><p>Chop.<br>Cover.</p><script>track()</script><h4>Day 2</h4><p>Stir &amp; taste.</p></div>
+    <div>Tags</div></div><h2>Related</h2><p>Other</p>`);
+  assert.deepEqual(data.map(JSON.parse), [{
+    '@type': 'Recipe', name: 'Kvass', recipeIngredient: ['2 beets', '1 l water'],
+    recipeInstructions: ['Chop.', 'Cover.', 'Day 2', 'Stir &amp; taste.'],
+  }]);
+});
+
+test('finds nothing on other pages', () => {
+  assert.deepEqual(recipeData('<h1>News</h1><h2>Ingredients</h2><p>Salt</p>'), []);
+  assert.deepEqual(recipeData('<h2>Ingredients</h2><h2>Method</h2>'), []);
 });

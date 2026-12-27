@@ -16,7 +16,7 @@ A hobby site for one person, used mainly from an iPhone Home Screen. It succeeds
 
 ## Online helper
 
-`worker/` is a small Cloudflare Worker on the free plan, set up by `wrangler.jsonc`. Cloudflare publishes it from `main`. It fetches the page behind a link and returns only its schema.org recipe data. It answers only this site and stores nothing. The site turns the data into form fields (`docs/js/core/import-recipe.js`). Pages without that data, and websites that refuse the helper, can't be read. Firebase was ruled out because its functions need a billing account. Step 2 can use the same helper to send notifications, because the free plan includes scheduled runs.
+`worker/` is a small Cloudflare Worker on the free plan, set up by `wrangler.jsonc`. Cloudflare publishes it from `main`. It fetches the page behind a link and returns only its schema.org recipe data, or without that, what stands under its Ingredients and Instructions headings (`worker/headings.js`). It answers only this site and stores nothing. The site turns the data into form fields (`docs/js/core/import-recipe.js`). Pages with neither, and websites that refuse the helper, can't be read. Firebase was ruled out because its functions need a billing account. Step 2 can use the same helper to send notifications, because the free plan includes scheduled runs.
 
 ## Rules
 

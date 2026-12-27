@@ -28,7 +28,7 @@ async function fetchRecipe(link) {
       : "That website didn't let the page be read. You can still copy the recipe over by hand.");
   }
   const recipe = readRecipe(body.data, link);
-  if (!recipe) throw new Error("No recipe was found on that page in a form that can be read. You can still copy it over by hand.");
+  if (!recipe) throw new Error("No recipe could be found on that page. You can still copy it over by hand.");
   return recipe;
 }
 

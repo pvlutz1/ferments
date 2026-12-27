@@ -4,7 +4,7 @@
 
 // Written by tools/build-offline.mjs. Don't change these by hand.
 // <files>
-const BUILD = '1.1.0-3d6f98cb';
+const BUILD = '1.1.0-9a719dc1';
 const FILES = {
   'app.webmanifest': 'sha256-xzo4MXEcQnugbP4xF131uQJfVkiWWO0XExKcU2tjdbw=',
   'css/app.css': 'sha256-hGFo6oonmHE5tp4FYspNsdDc/+pZd0irW6P4OZVLz2I=',
@@ -33,7 +33,7 @@ const FILES = {
   'js/screens/export-backup.js': 'sha256-BxJ2DX6p7SmsfMf7rBPlTL1g7M/372JOGgHaRr6wK+U=',
   'js/screens/fields.js': 'sha256-FwRhs0xfjfhsKfi75Vwl6cjP/2AsqLFZ6crdw2mvbmM=',
   'js/screens/finish.js': 'sha256-guNEg+a+yBhS9X9L08NFiSCpX9f9xLAk2OIfZpQ/sqE=',
-  'js/screens/link.js': 'sha256-YYc0M66mGbm7oyakwKDKa2Ru6PIH5L8e1Lpj+xhgc9s=',
+  'js/screens/link.js': 'sha256-u7gn11wJQbsfP6jIH35GiyuASprHU0yAem+hcDU2boA=',
   'js/screens/parts.js': 'sha256-gKq4+8Al/Jz+aGFkv/ghwmo/nhW2e8PtI/ZMvepJ0/Q=',
   'js/screens/past.js': 'sha256-3tqmA4j204UYlsUcHWc/DeoBAMVTH8bqOkWjk5OedZI=',
   'js/screens/recipe-form.js': 'sha256-R2gsDI1ln3KiElFanPW8Wh/bAMIesnvv27U49rqE9QE=',
